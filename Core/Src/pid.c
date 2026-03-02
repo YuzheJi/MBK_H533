@@ -4,29 +4,33 @@
 #include "VOFA.h"
 #include <stdlib.h>
 
-#define I_MAX  25.500f
-#define I_MIN -25.500f
+#define I_MAX  30.500f
+#define I_MIN -30.500f
 
-#define I_ON_ZONE 2.0f
+#define I_ON_ZONE_CLOSE 1.00f
+#define I_ON_ZONE_START 10.0f
 
 #define PWM_DEAD_ZONE 0
 // 150 160: fric
 #define PWM_DEAD_ZONE_OFFSET_MINUS 150
 #define PWM_DEAD_ZONE_OFFSET_PLUS  150
 
-#define DEAD_BAND 0.75f
+#define DEAD_BAND 1.0f
+#define SETTLE_BAND 1.2f
 
 void pid_control(void){
 
     float pout, dout, iout;
+    float distance;
     int32_t pid_pwm;
     int32_t pid_temp = 500;
     uint8_t i_flag;
 
-    err = target - location;
-    err_acc += err;
+    distance = location - start;
 
-    if(err < DEAD_BAND && err > -DEAD_BAND){
+    err = target - location;
+
+    if(err < SETTLE_BAND && err > -SETTLE_BAND){
         if(settle_count < SETTLE_TH) settle_count ++;
     }
     else {
@@ -41,7 +45,7 @@ void pid_control(void){
     }
 
     // PD: for begining, PID for almost there
-    if (err < I_ON_ZONE && err > -I_ON_ZONE) {
+    if ((err < I_ON_ZONE_CLOSE && err > -I_ON_ZONE_CLOSE) || (distance < I_ON_ZONE_START && distance > -I_ON_ZONE_START)) {
         err_acc += err;
         // limit for integrals
         if (err_acc > I_MAX) err_acc = I_MAX;
@@ -61,14 +65,11 @@ void pid_control(void){
     pid_temp /= 2;
 
     // duty cycle offset
-    if(pid_temp < 500 - PWM_DEAD_ZONE){
-        pid_temp -= PWM_DEAD_ZONE_OFFSET_MINUS;
+    if(pid_temp > 500 && pid_temp < 760){
+        pid_temp = 760;
     }
-    else if(pid_temp > 500 + PWM_DEAD_ZONE){
-        pid_temp += PWM_DEAD_ZONE_OFFSET_PLUS;
-    }
-    else{
-        pid_temp = 500;
+    else if(pid_temp < 500 && pid_temp > 240){
+        pid_temp = 240;
     }
 
     // pwm limit

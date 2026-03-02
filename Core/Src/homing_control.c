@@ -15,9 +15,9 @@ void homing_control(uint8_t dir){
     if(dir == 1) {
         __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 680);
         while(homing_flag == 0);
-        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 420);
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 400);
         HAL_Delay(200);
-        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 540);
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 590);
     }
     // dir = 0 neg rotation 
     else if (dir == 0){
