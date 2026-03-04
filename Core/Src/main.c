@@ -170,31 +170,36 @@ int main(void)
   OLED_Init();
   msec_count_frame = 0;
   settle_count = 0;
+  half_msec_count_measure = 0;
+  half_msec_count_outer = 0;
 
   system_mode = 0;
   press_count = 0;
   mode3_state = 0;
 
   homing_flag = 0;
-  half_msec_count_measure = 0;
   main_update = 0;
   counter_acc = 0;
-  counter = 0;
   target = 0;
-  temp = 0;
+
+  err_acc = 0;
+  err_speed_acc = 0;
+
+  err_prev = 0;
+  err_speed_prev = 0;
 
   HAL_UARTEx_ReceiveToIdle_DMA(&huart1, BT_DMA_rx_buff, BT_RX_LEN);
   
   __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 500);
-  // MBK test bed
-  // Kp = 0.05f;
-  // Ki = 0.01f;
-  // Kd = 2.5f;
 
   // rail 
-  Kp = 0.045;
-  Ki = 0.015;
-  Kd = 1.3;
+  Kp_speed = 0.090;
+  Ki_speed = 1;
+  Kd_speed = 0;
+
+  Kp = 0.090;
+  Ki = 0;
+  Kd = 0;
 
   HAL_Delay(400);
   while (1){
@@ -206,10 +211,10 @@ int main(void)
       if(system_mode == 0){
         //                             1234567890123456
         OLED_Printf(0, 0,  OLED_8X16, "Mod: Resting... ");
-        OLED_Printf(0, 16, OLED_8X16, "Tar: %.3f       ", target);
+        OLED_Printf(0, 16, OLED_8X16, "Tar: %.3f       ", target_speed);
         // OLED_Printf(0, 32, OLED_8X16, "Loc: %.3f       ", location);
         OLED_Printf(0, 32, OLED_8X16, "Cnt: %d       ", counter_acc);
-        OLED_Printf(0, 48, OLED_8X16, "Spd: %.3f       ", rad_s);
+        OLED_Printf(0, 48, OLED_8X16, "Spd: %.3f       ", speed);
         OLED_Update();
       }
 
@@ -217,20 +222,20 @@ int main(void)
       if(system_mode == 1){
         //                             1234567890123456
         OLED_Printf(0, 0,  OLED_8X16, "Mod: Pid Cali...");
-        OLED_Printf(0, 16, OLED_8X16, "Tar: %.3f       ", target);
+        OLED_Printf(0, 16, OLED_8X16, "Tar: %.3f       ", target_speed);
         // OLED_Printf(0, 32, OLED_8X16, "Loc: %.3f       ", location);
         OLED_Printf(0, 32, OLED_8X16, "Cnt: %d       ", counter_acc);
-        OLED_Printf(0, 48, OLED_8X16, "Spd: %.3f       ", rad_s);
+        OLED_Printf(0, 48, OLED_8X16, "Spd: %.3f       ", speed);
         OLED_Update();
       }
 
       if(system_mode == 2){
         //                             1234567890123456
         OLED_Printf(0, 0,  OLED_8X16, "Mod: Homing.....");
-        OLED_Printf(0, 16, OLED_8X16, "Tar: %.3f       ", target);
+        OLED_Printf(0, 16, OLED_8X16, "Tar: %.3f       ", target_speed);
         // OLED_Printf(0, 32, OLED_8X16, "Loc: %.3f       ", location);
         OLED_Printf(0, 32, OLED_8X16, "Cnt: %d       ", counter_acc);
-        OLED_Printf(0, 48, OLED_8X16, "Spd: %.3f       ", rad_s);
+        OLED_Printf(0, 48, OLED_8X16, "Spd: %.3f       ", speed);
         OLED_Update();
         homing_control(1);
         system_mode = 0;
@@ -241,7 +246,7 @@ int main(void)
         if(mode3_state == 0){
           OLED_Printf(0, 0,  OLED_8X16, "Mod: Auto.......");
           OLED_Printf(0, 16, OLED_8X16, "S:   Homing.....");
-          OLED_Printf(0, 32, OLED_8X16, "Tar: %.3f       ", target);
+          OLED_Printf(0, 32, OLED_8X16, "Tar: %.3f       ", target_speed);
           // OLED_Printf(0, 48, OLED_8X16, "Loc: %.3f       ", location);
           OLED_Printf(0, 48, OLED_8X16, "Cnt: %d       ", counter_acc);
           OLED_Update();
@@ -253,7 +258,7 @@ int main(void)
         else if(mode3_state == 1){
           OLED_Printf(0, 0,  OLED_8X16, "Mod: Auto.......");
           OLED_Printf(0, 16, OLED_8X16, "S:   Locing.....");
-          OLED_Printf(0, 32, OLED_8X16, "Tar: %.3f       ", target);
+          OLED_Printf(0, 32, OLED_8X16, "Tar: %.3f       ", target_speed);
           // OLED_Printf(0, 48, OLED_8X16, "Loc: %.3f       ", location);
           OLED_Printf(0, 48, OLED_8X16, "Cnt: %d       ", counter_acc);
           OLED_Update();
@@ -261,7 +266,7 @@ int main(void)
         else if(mode3_state == 2){
           OLED_Printf(0, 0,  OLED_8X16, "Mod: Auto.......");
           OLED_Printf(0, 16, OLED_8X16, "S:   Pressing...");
-          OLED_Printf(0, 32, OLED_8X16, "Tar: %.3f       ", target);
+          OLED_Printf(0, 32, OLED_8X16, "Tar: %.3f       ", target_speed);
           // OLED_Printf(0, 48, OLED_8X16, "Loc: %.3f       ", location);
           OLED_Printf(0, 48, OLED_8X16, "Cnt: %d       ", counter_acc);
           OLED_Update();

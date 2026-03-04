@@ -23,6 +23,10 @@
  #define MEASURE_RATE 2  // mutiple of 0.5ms
 #endif
 
+#ifndef OUTER_RATE
+ #define OUTER_RATE 4 // mutiple of 0.5ms
+#endif
+
 #ifndef BT_RX_LEN
  #define BT_RX_LEN 64  
 #endif
@@ -50,6 +54,7 @@ __EXTERN uint8_t BT_DMA_rx_buff[BT_RX_LEN];
 
 __EXTERN uint8_t msec_count_frame;
 __EXTERN uint8_t half_msec_count_measure;
+__EXTERN uint8_t half_msec_count_outer;
 
 __EXTERN volatile uint8_t homing_flag;
 __EXTERN volatile uint8_t system_mode;
@@ -60,7 +65,6 @@ __EXTERN volatile int64_t counter_acc;
 __EXTERN volatile int16_t counter;
 
 __EXTERN volatile float speed;
-__EXTERN volatile float rad_s;
 __EXTERN volatile float location;
 __EXTERN volatile float target;
 __EXTERN volatile uint8_t settle_count;
@@ -73,12 +77,18 @@ __EXTERN volatile float err_acc;
 __EXTERN volatile float err;
 __EXTERN volatile float start;
 
+__EXTERN volatile float err_speed;
+__EXTERN volatile float err_speed_prev;
+__EXTERN volatile float err_speed_acc;
+__EXTERN volatile float target_speed;
+
+__EXTERN float Kp_speed;
+__EXTERN float Ki_speed;
+__EXTERN float Kd_speed;
+
 __EXTERN float Kp;
 __EXTERN float Ki;
 __EXTERN float Kd;
-
-
-__EXTERN uint8_t temp;
 
 typedef struct ChordEvent {
     float positions[2]; // target position for both left hand and right hand

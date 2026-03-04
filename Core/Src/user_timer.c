@@ -50,6 +50,7 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
 
     // measure scaling 
     half_msec_count_measure++;
+    half_msec_count_outer++;
 
     if(half_msec_count_measure >= MEASURE_RATE){
       
@@ -59,16 +60,31 @@ void HAL_TIM_PeriodElapsedCallback(TIM_HandleTypeDef *htim){
       counter = get_encoder();
       counter_acc += counter;
 
-      speed = (float) counter * 60.0f * 1000.0f / 64.0f / GEAR; 
-      rad_s = (float) counter * 2 * PI * 1000.0f / 64.0f;
+      speed = (float) counter * 73.0f * 1000.0f / 64.0f / GEAR; // mm/s
       location = counter_acc * 73.0f / 64.0f / GEAR; 
 
       if(system_mode == 0){
         __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 500);
       }
       else if(system_mode == 1){
+        pid_control_speed();
+      }
+
+      if(system_mode == 3){
+        if(mode3_state == 1) pid_control_speed();
+        else if(mode3_state != 0) __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 500);
+      }
+    }
+
+    if(half_msec_count_outer >= OUTER_RATE){
+
+      half_msec_count_outer = 0;
+
+      if(system_mode == 0){
+        __HAL_TIM_SET_COMPARE(&htim1, TIM_CHANNEL_1, 500);
+      }
+      else if(system_mode == 1){
         pid_control();
-        HAL_GPIO_WritePin(GPIOB, GPIO_PIN_5, GPIO_PIN_RESET);
       }
 
       if(system_mode == 3){
