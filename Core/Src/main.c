@@ -192,9 +192,9 @@ int main(void)
   // Kd = 2.5f;
 
   // rail 
-  Kp = 0.045;
+  Kp = 0.085;
   Ki = 0.015;
-  Kd = 1.3;
+  Kd = 1.9;
 
   HAL_Delay(400);
   while (1){
